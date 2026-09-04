@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hamby</title>
+    
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        canvas: 'var(--color-canvas)',
+                        paper: 'var(--color-paper)',
+                        'surface-alt': 'var(--color-surface-alt)',
+                        ink: 'var(--color-ink)',
+                        'ink-soft': 'var(--color-ink-soft)',
+                        'mid-gray': 'var(--color-mid-gray)',
+                        hairline: 'var(--color-hairline)',
+                        ember: 'var(--color-ember)'
+                    },
+                    borderRadius: {
+                        'cards': 'var(--radius-cards)',
+                        'small': 'var(--radius-small)',
+                        'badges': 'var(--radius-badges)',
+                        'inputs': 'var(--radius-inputs)',
+                        'nested': 'var(--radius-nested)',
+                        'buttons': 'var(--radius-buttons)'
+                    },
+                    boxShadow: {
+                        'subtle': 'var(--shadow-subtle)',
+                        'subtle-2': 'var(--shadow-subtle-2)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer base {
+            :root {
+                --color-canvas: #f5f5f5;
+                --color-paper: #ffffff;
+                --color-surface-alt: #fafafa;
+                --color-ink: #0a0a0a;
+                --color-ink-soft: #171717;
+                --color-mid-gray: #737373;
+                --color-hairline: #e5e5e5;
+                --color-ember: #e7000b;
+
+                --font-geist: 'Geist', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+                --text-caption: 12px;
+                --leading-caption: 1.33;
+                --tracking-caption: 0.6px;
+                --text-body: 14px;
+                --leading-body: 1.43;
+                --text-body-lg: 16px;
+                --leading-body-lg: 1.5;
+                --text-subheading: 18px;
+                --leading-subheading: 1.56;
+                --text-heading-sm: 24px;
+                --leading-heading-sm: 1.33;
+                --tracking-heading-sm: -0.6px;
+                --text-heading: 30px;
+                --leading-heading: 1.2;
+                --tracking-heading: -0.75px;
+                --text-display: 48px;
+                --leading-display: 1.1;
+                --tracking-display: -2.4px;
+
+                --font-weight-regular: 400;
+                --font-weight-medium: 500;
+                --font-weight-semibold: 600;
+
+                --radius-cards: 24px;
+                --radius-small: 6px;
+                --radius-badges: 18px;
+                --radius-inputs: 18px;
+                --radius-nested: 10px;
+                --radius-buttons: 18px;
+
+                --shadow-subtle: oklab(0.145 -0.00000143796 0.00000340492 / 0.05) 0px 0px 0px 1px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px;
+                --shadow-subtle-2: lab(2.75381 0 0) 0px 0px 0px 0px;
+            }
+
+            .dark {
+                --color-canvas: #121212;
+                --color-paper: #1c1c1e;
+                --color-surface-alt: #161618;
+                --color-ink: #ffffff;
+                --color-ink-soft: #e5e5e5;
+                --color-mid-gray: #8e8e93;
+                --color-hairline: #2c2c2e;
+                --color-ember: #ff6b6b;
+                --shadow-subtle: 0px 1px 0px inset rgba(255,255,255,0.05), 0 1px 2px rgba(0,0,0,0.5);
+                --shadow-subtle-2: 0px 4px 20px rgba(0,0,0,0.5);
+            }
+
+            body {
+                font-family: var(--font-geist);
+                background-color: var(--color-canvas);
+                color: var(--color-ink);
+                -webkit-tap-highlight-color: transparent;
+                overflow: hidden;
+            }
+        }
+
+        @layer components {
+            .typo-caption { font-size: var(--text-caption); line-height: var(--leading-caption); letter-spacing: var(--tracking-caption); font-weight: var(--font-weight-medium); }
+            .typo-body { font-size: var(--text-body); line-height: var(--leading-body); font-weight: var(--font-weight-regular); }
+            .typo-body-lg { font-size: var(--text-body-lg); line-height: var(--leading-body-lg); font-weight: var(--font-weight-regular); }
+            .typo-subheading { font-size: var(--text-subheading); line-height: var(--leading-subheading); font-weight: var(--font-weight-medium); }
+            .typo-heading-sm { font-size: var(--text-heading-sm); line-height: var(--leading-heading-sm); letter-spacing: var(--tracking-heading-sm); font-weight: var(--font-weight-semibold); }
+            .typo-heading { font-size: var(--text-heading); line-height: var(--leading-heading); letter-spacing: var(--tracking-heading); font-weight: var(--font-weight-semibold); }
+            .typo-display { font-size: var(--text-display); line-height: var(--leading-display); letter-spacing: var(--tracking-display); font-weight: var(--font-weight-semibold); }
+            
+            .pb-mobile-nav { padding-bottom: 120px; }
+        }
+
+        /* Полностью перехватываем дизайн инпута с датой у браузера */
+        input[type="date"]::-webkit-clear-button,
+        input[type="date"]::-webkit-inner-spin-button {
+            display: none;
+            -webkit-appearance: none;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            opacity: 0;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        @keyframes scaleIn { 0% { opacity: 0; transform: scale(0.95) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+        @keyframes scaleOut { 0% { opacity: 1; transform: scale(1) translateY(0); } 100% { opacity: 0; transform: scale(0.97) translateY(10px); } }
+        @keyframes slideUp { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+        @keyframes slideDownOut { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(100%); } }
+        @keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+        @keyframes fadeOut { 0% { opacity: 1; } 100% { opacity: 0; } }
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.85); } 60% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes gentleShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+        
+        @keyframes toastSlide { 0% { opacity: 0; transform: translate(-50%, -20px); } 100% { opacity: 1; transform: translate(-50%, 0); } }
+        @keyframes toastSlideOut { 0% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -20px); } }
+
+        .scale-in { animation: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .scale-out { animation: scaleOut 0.2s cubic-bezier(0.4, 0, 1, 1) forwards; }
+        .slide-up { animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .slide-down-out { animation: slideDownOut 0.25s cubic-bezier(0.4, 0, 1, 1) forwards; }
+        .fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        .fade-out { animation: fadeOut 0.2s ease-in forwards; }
+        .pop-in { animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .shake { animation: gentleShake 0.4s ease-in-out; }
+        .list-item-enter { opacity: 0; animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        .toast-enter { animation: toastSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .toast-exit { animation: toastSlideOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        button { transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+        button:active { transform: scale(0.96); }
+        .no-press-scale:active { transform: none !important; }
+
+        input, textarea, select {
+            transition: border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s ease;
+        }
+        input:focus, textarea:focus, select:focus {
+            box-shadow: 0 0 0 3px rgba(10,10,10,0.06);
+        }
+        .dark input:focus, .dark textarea:focus, .dark select:focus {
+            box-shadow: 0 0 0 3px rgba(255,255,255,0.06);
+        }
+
+        .tab-content-fade { animation: fadeIn 0.3s ease-out forwards; }
+
+        .drag-handle { transition: background-color 0.2s ease, transform 0.15s ease; touch-action: none; }
+        .drag-handle:active { transform: scaleX(1.15); }
+
+        * { scrollbar-width: none; -ms-overflow-style: none; }
+        ::-webkit-scrollbar { width: 0; height: 0; background: transparent; display: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        const createIcon = (name, paths) => {
+            const Icon = ({ size = 24, className = '', strokeWidth = 2, onClick }) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} onClick={onClick}>
+                    <g dangerouslySetInnerHTML={{ __html: paths }} />
+                </svg>
+            );
+            Icon.displayName = name;
+            return Icon;
+        };
+
+        const Wallet = createIcon('Wallet', '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>');
+        const Archive = createIcon('Archive', '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>');
+        const Activity = createIcon('Activity', '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>');
+        const Settings = createIcon('Settings', '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>');
+        const Search = createIcon('Search', '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>');
+        const Eye = createIcon('Eye', '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>');
+        const EyeOff = createIcon('EyeOff', '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>');
+        const Plus = createIcon('Plus', '<path d="M5 12h14"/><path d="M12 5v14"/>');
+        const X = createIcon('X', '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
+        const ArrowUp = createIcon('ArrowUp', '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>');
+        const ArrowDown = createIcon('ArrowDown', '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>');
+        const ArrowUpRight = createIcon('ArrowUpRight', '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>');
+        const Filter = createIcon('Filter', '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>');
+        const CheckCircle2 = createIcon('CheckCircle2', '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>');
+        const AlertCircle = createIcon('AlertCircle', '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>');
+        const Trash2 = createIcon('Trash2', '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>');
+        const Download = createIcon('Download', '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>');
+        const Upload = createIcon('Upload', '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>');
+        const ChevronDown = createIcon('ChevronDown', '<path d="m6 9 6 6 6-6"/>');
+        const Edit2 = createIcon('Edit2', '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>');
+
+        const translations = {
+            ru: {
+                appTitle: 'Hamby', wallet: 'Кошелек', archive: 'Архив', analytics: 'Аналитика', settings: 'Настройки',
+                totalBalance: 'ВАШ ОБЩИЙ БАЛАНС', youAreOwed: 'ВАМ ДОЛЖНЫ', youOwe: 'ВЫ ДОЛЖНЫ', searchPlaceholder: 'Поиск по имени...',
+                all: 'Все', noFolder: 'Без папки', addFolder: 'Добавить', newDebt: 'Новый долг',
+                emptyWalletTitle: 'Кошелек пуст', emptyWalletDesc: 'Добавьте свой первый долг', emptyArchiveTitle: 'Архив пуст',
+                give: 'Дать еще', receive: 'Получить', payOff: 'Погасить', borrowMore: 'Взять еще', repay: 'Вернуть',
+                iOweLabel: 'Я ДОЛЖЕН', oweMeLabel: 'МНЕ ДОЛЖНЫ', overdue: 'ПРОСРОЧЕНО',
+                save: 'Сохранить', cancel: 'Отмена', confirm: 'Подтвердить', amount: 'Сумма', name: 'Имя человека',
+                descOptional: 'Комментарий (необязательно)', folderOptional: 'Папка (необязательно)', dateIssue: 'Дата выдачи', dateDue: 'Вернуть до',
+                addNote: 'Добавить заметку', data: 'Данные', export: 'Экспорт резервной копии', exportDesc: 'Скачать файл .json',
+                import: 'Импорт данных', importDesc: 'Загрузить из файла', clearData: 'Сбросить приложение', clearDataDesc: 'Удалить локальные сохранения',
+                options: 'Настройки', theme: 'Тема', language: 'Язык', currency: 'Валюта по умолчанию',
+                sortBy: 'Сортировать по',
+                sortDefault: 'Умолчанию', sortNameAsc: 'Имени (А-Я)', sortNameDesc: 'Имени (Я-А)', sortAmountAsc: 'Возрастанию суммы',
+                sortAmountDesc: 'Убыванию суммы', sortDateNew: 'Дате создания (новые)', sortDateOld: 'Дате создания (старые)',
+                sortDue: 'Ближайшей выплате', edit: 'Редактировать', folder: 'Папка', closedDebts: 'Закрытые долги',
+                balanceOfPower: 'БАЛАНС СИЛ', activeDebts: 'АКТИВНЫХ', archivedDebts: 'В АРХИВЕ', repaid: 'ПОГАШЕН', balanceLabel: 'БАЛАНС:',
+                duePrefix: 'до', debtCreated: 'Создан долг',
+                loginTitle: 'Вход в аккаунт', registerTitle: 'Регистрация', appTagline: 'Учет долгов без лишних сложностей',
+                username: 'Имя пользователя', password: 'Пароль', confirmPassword: 'Повторите пароль',
+                loginBtn: 'Войти', registerBtn: 'Создать аккаунт', noAccount: 'Нет аккаунта?', haveAccount: 'Уже есть аккаунт?',
+                createOne: 'Зарегистрироваться', signIn: 'Войти', logout: 'Выйти из аккаунта', logoutDesc: 'Завершить сеанс на этом устройстве',
+                account: 'Аккаунт', loggedInAs: 'Вы вошли как', errUserExists: 'Пользователь с таким именем уже существует',
+                errUserNotFound: 'Пользователь не найден', errWrongPassword: 'Неверный пароль', errPasswordMismatch: 'Пароли не совпадают',
+                errFieldsRequired: 'Заполните все поля', errPasswordShort: 'Пароль должен содержать не менее 4 символов',
+                logoutConfirmTitle: 'Выйти из аккаунта?', logoutConfirmText: 'Вы сможете войти снова, используя свой логин и пароль.',
+                toastCreated: 'Долг успешно создан', toastUpdated: 'Данные долга изменены', toastDeleted: 'Долг удален', toastPaid: 'Оплата внесена',
+                toastFolderCreated: 'Папка создана', toastFolderDeleted: 'Папка удалена',
+                errDateLogic: 'Дата возврата должна быть позже даты выдачи'
+            },
+            en: {
+                appTitle: 'Hamby', wallet: 'Wallet', archive: 'Archive', analytics: 'Analytics', settings: 'Settings',
+                totalBalance: 'TOTAL BALANCE', youAreOwed: 'YOU ARE OWED', youOwe: 'YOU OWE', searchPlaceholder: 'Search by name...',
+                all: 'All', noFolder: 'No folder', addFolder: 'Add', newDebt: 'New Debt',
+                emptyWalletTitle: 'Wallet is empty', emptyWalletDesc: 'Add your first debt', emptyArchiveTitle: 'Archive is empty',
+                give: 'Give More', receive: 'Receive', payOff: 'Pay off', borrowMore: 'Borrow more', repay: 'Repay',
+                iOweLabel: 'I OWE', oweMeLabel: 'OWED TO ME', overdue: 'OVERDUE',
+                save: 'Save', cancel: 'Cancel', confirm: 'Confirm', amount: 'Amount', name: 'Person\'s name',
+                descOptional: 'Comment (optional)', folderOptional: 'Folder (optional)', dateIssue: 'Issue date', dateDue: 'Due date',
+                addNote: 'Add a note', data: 'Data', export: 'Export backup', exportDesc: 'Download .json file',
+                import: 'Import data', importDesc: 'Load from file', clearData: 'Reset application', clearDataDesc: 'Delete local saves',
+                options: 'Options', theme: 'Theme', language: 'Language', currency: 'Default currency',
+                sortBy: 'Sort by',
+                sortDefault: 'Default', sortNameAsc: 'Name (A-Z)', sortNameDesc: 'Name (Z-A)', sortAmountAsc: 'Amount (Low to High)',
+                sortAmountDesc: 'Amount (High to Low)', sortDateNew: 'Creation date (Newest)', sortDateOld: 'Creation date (Oldest)',
+                sortDue: 'Closest due date', edit: 'Edit', folder: 'Folder', closedDebts: 'Closed debts',
+                balanceOfPower: 'BALANCE OF POWER', activeDebts: 'ACTIVE', archivedDebts: 'ARCHIVED', repaid: 'REPAID', balanceLabel: 'BALANCE:',
+                duePrefix: 'due', debtCreated: 'Debt created',
+                loginTitle: 'Sign in', registerTitle: 'Create account', appTagline: 'Track debts, simply',
+                username: 'Username', password: 'Password', confirmPassword: 'Confirm password',
+                loginBtn: 'Sign in', registerBtn: 'Create account', noAccount: "Don't have an account?", haveAccount: 'Already have an account?',
+                createOne: 'Sign up', signIn: 'Sign in', logout: 'Log out', logoutDesc: 'End the session on this device',
+                account: 'Account', loggedInAs: 'Signed in as', errUserExists: 'A user with this name already exists',
+                errUserNotFound: 'User not found', errWrongPassword: 'Incorrect password', errPasswordMismatch: 'Passwords do not match',
+                errFieldsRequired: 'Please fill in all fields', errPasswordShort: 'Password must be at least 4 characters',
+                logoutConfirmTitle: 'Log out?', logoutConfirmText: 'You can sign back in anytime using your username and password.',
+                toastCreated: 'Debt successfully created', toastUpdated: 'Debt details updated', toastDeleted: 'Debt deleted', toastPaid: 'Payment recorded',
+                toastFolderCreated: 'Folder created', toastFolderDeleted: 'Folder deleted',
+                errDateLogic: 'Due date must be later than issue date'
+            }
+        };
+
+        const handleAmountInput = (val, setter) => {
+            let clean = val.replace(/,/g, '.').replace(/[^\d.]/g, '');
+            const parts = clean.split('.');
+            if (parts.length > 2) clean = parts[0] + '.' + parts.slice(1).join('');
+            if (parts[1] && parts[1].length > 2) clean = parts[0] + '.' + parts[1].slice(0, 2);
+            setter(clean);
+        };
+
+        const USERS_KEY = 'debtTrackerPro_users';
+        const SESSION_KEY = 'debtTrackerPro_session';
+
+        async function hashPassword(password) {
+            try {
+                const enc = new TextEncoder().encode(password);
+                const buf = await crypto.subtle.digest('SHA-256', enc);
+                return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            } catch (e) {
+                let hash = 0;
+                for (let i = 0; i < password.length; i++) {
+                    hash = ((hash << 5) - hash) + password.charCodeAt(i);
+                    hash |= 0;
+                }
+                return 'fallback_' + hash;
+            }
+        }
+
+        function getUsers() {
+            try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } catch (e) { return {}; }
+        }
+        function saveUsers(users) { localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+        function getSession() { return localStorage.getItem(SESSION_KEY) || null; }
+        function setSession(username) {
+            if (username) localStorage.setItem(SESSION_KEY, username);
+            else localStorage.removeItem(SESSION_KEY);
+        }
+        function userDataKey(username) { return `debtTrackerPro_data_${username}`; }
+        function userSettingsKey(username) { return `debtTrackerPro_settings_${username}`; }
+
+        const BottomSheet = ({ isOpen, onClose, children, title }) => {
+            const [mounted, setMounted] = useState(false);
+            const [closing, setClosing] = useState(false);
+            const [dragY, setDragY] = useState(0);
+            const dragState = useRef({ startY: 0, dragging: false, startedOnHandle: false });
+            const sheetRef = useRef(null);
+
+            useEffect(() => {
+                if (isOpen) { setMounted(true); setClosing(false); setDragY(0); }
+                else if (mounted) {
+                    setClosing(true);
+                    const timer = setTimeout(() => { setMounted(false); setClosing(false); }, 220);
+                    return () => clearTimeout(timer);
+                }
+            }, [isOpen, mounted]);
+
+            if (!mounted) return null;
+
+            const requestClose = () => { setClosing(true); setTimeout(() => { onClose(); }, 200); };
+            const handleTouchStart = (e) => { dragState.current = { startY: e.touches[0].clientY, dragging: true }; };
+            const handleTouchMove = (e) => {
+                if (!dragState.current.dragging) return;
+                const delta = e.touches[0].clientY - dragState.current.startY;
+                if (delta > 0) setDragY(delta);
+            };
+            const handleTouchEnd = () => {
+                if (!dragState.current.dragging) return;
+                dragState.current.dragging = false;
+                if (dragY > 100) requestClose();
+                else setDragY(0);
+            };
+
+            return (
+                <div className="fixed inset-0 z-[60] flex flex-col justify-end">
+                    <div className={`absolute inset-0 bg-black/40 backdrop-blur-sm ${closing ? 'fade-out' : 'fade-in'}`} onClick={requestClose} />
+                    <div
+                        ref={sheetRef}
+                        className={`bg-paper border-t border-hairline rounded-t-cards w-full max-w-xl mx-auto p-6 relative z-10 shadow-subtle pb-safe ${closing ? 'slide-down-out' : 'slide-up'}`}
+                        style={dragY > 0 && !closing ? { transform: `translateY(${dragY}px)`, transition: 'none' } : undefined}
+                        onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}
+                    >
+                        <div className="w-12 h-1.5 bg-hairline rounded-full mx-auto mb-6 drag-handle" />
+                        {title && (
+                            <div className="flex justify-between items-center mb-6">
+                                <h3 className="typo-subheading text-ink">{title}</h3>
+                                <button type="button" onClick={requestClose} className="p-2 bg-canvas hover:bg-hairline rounded-full text-mid-gray transition-colors flex items-center justify-center"><X size={20} /></button>
+                            </div>
+                        )}
+                        {children}
+                    </div>
+                </div>
+            );
+        };
+
+        const ModalConfirm = ({ confirmModal, setConfirmModal, t }) => {
+            if (!confirmModal) return null;
+            return (
+                <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm fade-in" onClick={() => setConfirmModal(null)} />
+                    <div className="bg-paper border border-hairline rounded-cards p-6 relative z-10 w-full max-w-sm shadow-subtle scale-in text-center">
+                        <h3 className="typo-subheading text-ink mb-2">{confirmModal.title}</h3>
+                        <p className="typo-body text-mid-gray mb-6">{confirmModal.text}</p>
+                        <div className="flex gap-2">
+                            <button type="button" onClick={() => setConfirmModal(null)} className="flex-1 py-3 px-4 bg-canvas text-ink typo-body font-medium rounded-buttons border border-hairline hover:bg-hairline transition-colors">{t('cancel')}</button>
+                            <button type="button" onClick={confirmModal.onConfirm} className="flex-1 py-3 px-4 bg-ink text-paper typo-body font-medium rounded-buttons hover:bg-ink-soft transition-colors">{t('confirm')}</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        function AuthScreen({ onAuthenticated, lang, setLang }) {
+            const [mode, setMode] = useState('login');
+            const [username, setUsername] = useState('');
+            const [password, setPassword] = useState('');
+            const [confirmPassword, setConfirmPassword] = useState('');
+            const [error, setError] = useState('');
+            const [shakeKey, setShakeKey] = useState(0);
+            const [submitting, setSubmitting] = useState(false);
+
+            const t = (key) => translations[lang][key] || key;
+            const triggerError = (msg) => { setError(msg); setShakeKey(k => k + 1); };
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                setError('');
+                const uname = username.trim();
+
+                if (!uname || !password || (mode === 'register' && !confirmPassword)) return triggerError(t('errFieldsRequired'));
+                if (mode === 'register' && password.length < 4) return triggerError(t('errPasswordShort'));
+                if (mode === 'register' && password !== confirmPassword) return triggerError(t('errPasswordMismatch'));
+
+                setSubmitting(true);
+                const users = getUsers();
+                const hashed = await hashPassword(password);
+
+                if (mode === 'register') {
+                    if (users[uname]) { setSubmitting(false); return triggerError(t('errUserExists')); }
+                    users[uname] = { passwordHash: hashed, createdAt: Date.now() };
+                    saveUsers(users);
+                    setSession(uname);
+                    setSubmitting(false);
+                    onAuthenticated(uname);
+                } else {
+                    const user = users[uname];
+                    if (!user) { setSubmitting(false); return triggerError(t('errUserNotFound')); }
+                    if (user.passwordHash !== hashed) { setSubmitting(false); return triggerError(t('errWrongPassword')); }
+                    setSession(uname);
+                    setSubmitting(false);
+                    onAuthenticated(uname);
+                }
+            };
+
+            const switchMode = (newMode) => { setMode(newMode); setError(''); setPassword(''); setConfirmPassword(''); };
+
+            return (
+                <div className="h-[100dvh] w-full flex items-center justify-center bg-canvas text-ink p-4">
+                    <div className="w-full max-w-sm scale-in">
+                        <div className="flex flex-col items-center mb-8">
+                            <div className="bg-ink text-paper p-3 rounded-2xl mb-4 shadow-subtle-2 pop-in">
+                                <Wallet size={28} />
+                            </div>
+                            <h1 className="typo-heading-sm font-bold text-ink tracking-tight mb-1">{t('appTitle')}</h1>
+                            <p className="typo-body text-mid-gray text-center">{t('appTagline')}</p>
+                        </div>
+                        <div className="bg-paper border border-hairline rounded-cards p-6 md:p-8 shadow-subtle">
+                            <div className="flex gap-2 mb-6 p-1 bg-canvas rounded-buttons border border-hairline">
+                                <button type="button" onClick={() => switchMode('login')} className={`flex-1 py-2.5 rounded-[14px] typo-body font-medium transition-colors ${mode==='login' ? 'bg-paper shadow-sm text-ink' : 'text-mid-gray hover:text-ink'}`}>{t('signIn')}</button>
+                                <button type="button" onClick={() => switchMode('register')} className={`flex-1 py-2.5 rounded-[14px] typo-body font-medium transition-colors ${mode==='register' ? 'bg-paper shadow-sm text-ink' : 'text-mid-gray hover:text-ink'}`}>{t('createOne')}</button>
+                            </div>
+                            <h2 className="typo-subheading text-ink mb-5 text-center">{mode === 'login' ? t('loginTitle') : t('registerTitle')}</h2>
+                            <form key={shakeKey} onSubmit={handleSubmit} className={`space-y-4 ${error ? 'shake' : ''}`}>
+                                <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} placeholder={t('username')} className="w-full bg-paper border border-hairline p-4 rounded-inputs outline-none focus:border-mid-gray transition-colors typo-body text-ink font-medium" autoFocus autoComplete="username" />
+                                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('password')} className="w-full bg-paper border border-hairline p-4 rounded-inputs outline-none focus:border-mid-gray transition-colors typo-body text-ink font-medium" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+                                {mode === 'register' && (
+                                    <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder={t('confirmPassword')} className="w-full bg-paper border border-hairline p-4 rounded-inputs outline-none focus:border-mid-gray transition-colors typo-body text-ink font-medium" autoComplete="new-password" />
+                                )}
+                                {error && <p className="typo-caption text-ember flex items-center gap-1.5 fade-in"><AlertCircle size={14} /> {error}</p>}
+                                <button type="submit" disabled={submitting} className="w-full bg-ink text-paper py-4 rounded-buttons typo-body-lg font-medium hover:bg-ink-soft transition-colors mt-2 shadow-sm disabled:opacity-60">{mode === 'login' ? t('loginBtn') : t('registerBtn')}</button>
+                            </form>
+                        </div>
+                        <div className="flex items-center justify-center gap-2 mt-6">
+                            <button type="button" onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')} className="typo-caption text-mid-gray hover:text-ink transition-colors underline underline-offset-2">
+                                {lang === 'ru' ? 'English' : 'Русский'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function App({ currentUser, onLogout }) {
+            const [isLoaded, setIsLoaded] = useState(false);
+            const [activeTab, setActiveTab] = useState('wallet');
+            const [debts, setDebts] = useState([]);
+            const [folders, setFolders] = useState([]);
+            
+            const [lang, setLang] = useState('ru');
+            const [currency, setCurrency] = useState('₽');
+            const [theme, setTheme] = useState('light');
+            const [showBalance, setShowBalance] = useState(true);
+            
+            const [searchQuery, setSearchQuery] = useState('');
+            const [activeFolderId, setActiveFolderId] = useState('all');
+            const [sortBy, setSortBy] = useState('default');
+            
+            const [isFormOpen, setIsFormOpen] = useState(false);
+            const [isEditing, setIsEditing] = useState(false);
+            const [editingId, setEditingId] = useState(null);
+            const [debtType, setDebtType] = useState('owe_me'); 
+            const [formData, setFormData] = useState({ name: '', amount: '', desc: '', folderId: '', issueDate: '', dueDate: '' });
+            
+            const [selectedDebt, setSelectedDebt] = useState(null);
+            const [isClosingDetails, setIsClosingDetails] = useState(false);
+            
+            const [transactionForm, setTransactionForm] = useState(null); 
+            const [transactionAmount, setTransactionAmount] = useState('');
+            const [transactionNote, setTransactionNote] = useState('');
+
+            const [toast, setToast] = useState(null);
+            const toastTimer = useRef(null);
+            const toastCloseTimer = useRef(null);
+
+            const [confirmModal, setConfirmModal] = useState(null);
+            const [folderPromptOpen, setFolderPromptOpen] = useState(false);
+            const [newFolderName, setNewFolderName] = useState('');
+            const [sortSheetOpen, setSortSheetOpen] = useState(false);
+
+            const fileInputRef = useRef(null);
+            const amountInputRef = useRef(null);
+            const t = (key) => translations[lang][key] || key;
+
+            useEffect(() => {
+                const dataKey = userDataKey(currentUser);
+                const settingsKey = userSettingsKey(currentUser);
+                let savedData = localStorage.getItem(dataKey);
+                let savedSettings = localStorage.getItem(settingsKey);
+
+                if (!savedData) {
+                    const legacyData = localStorage.getItem('debtTrackerPro_data');
+                    const legacySettings = localStorage.getItem('debtTrackerPro_settings');
+                    if (legacyData) {
+                        localStorage.setItem(dataKey, legacyData);
+                        savedData = legacyData;
+                        localStorage.removeItem('debtTrackerPro_data');
+                    }
+                    if (legacySettings) {
+                        localStorage.setItem(settingsKey, legacySettings);
+                        savedSettings = legacySettings;
+                        localStorage.removeItem('debtTrackerPro_settings');
+                    }
+                }
+
+                if (savedData) {
+                    try {
+                        const parsed = JSON.parse(savedData);
+                        setDebts(parsed.debts || []);
+                        setFolders(parsed.folders || []);
+                    } catch (e) { }
+                }
+                if (savedSettings) {
+                    try {
+                        const parsed = JSON.parse(savedSettings);
+                        if (parsed.lang) setLang(parsed.lang);
+                        if (parsed.currency) setCurrency(parsed.currency);
+                        if (parsed.theme) setTheme(parsed.theme);
+                        if (parsed.showBalance !== undefined) setShowBalance(parsed.showBalance);
+                    } catch (e) { }
+                }
+                setIsLoaded(true);
+            }, [currentUser]);
+
+            useEffect(() => {
+                if (isLoaded) {
+                    localStorage.setItem(userDataKey(currentUser), JSON.stringify({ debts, folders }));
+                    localStorage.setItem(userSettingsKey(currentUser), JSON.stringify({ lang, currency, theme, showBalance }));
+                }
+            }, [debts, folders, lang, currency, theme, showBalance, isLoaded, currentUser]);
+
+            useEffect(() => { document.documentElement.className = theme; }, [theme]);
+            useEffect(() => { document.documentElement.lang = lang === 'en' ? 'en' : 'ru'; }, [lang]);
+
+            useEffect(() => {
+                if (isFormOpen && !isEditing) {
+                    const timer = setTimeout(() => amountInputRef.current?.focus(), 260);
+                    return () => clearTimeout(timer);
+                }
+            }, [isFormOpen, isEditing]);
+
+            const showToast = (text) => {
+                if (toastTimer.current) clearTimeout(toastTimer.current);
+                if (toastCloseTimer.current) clearTimeout(toastCloseTimer.current);
+                
+                setToast({ id: Date.now(), text, closing: false });
+                
+                toastTimer.current = setTimeout(() => {
+                    setToast(prev => prev ? { ...prev, closing: true } : null);
+                    toastCloseTimer.current = setTimeout(() => setToast(null), 300);
+                }, 3000);
+            };
+
+            const handleCloseDetails = () => {
+                setIsClosingDetails(true);
+                setTimeout(() => {
+                    setSelectedDebt(null);
+                    setIsClosingDetails(false);
+                }, 220);
+            };
+
+            const formatMoney = (val) => val.toLocaleString('ru-RU');
+            
+            const formatDate = (dateStr) => {
+                if (!dateStr) return '';
+                const d = new Date(dateStr);
+                return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            };
+
+            const isOverdue = (dueDate, status) => {
+                if (status !== 'active' || !dueDate) return false;
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const due = new Date(dueDate);
+                return due < today;
+            };
+
+            const getTranslation = (note) => {
+                if (note === 'init_debt' || note === 'Создан долг' || note === 'Debt created') return t('debtCreated');
+                return note;
+            };
+
+            const currencyRates = { '₽': 1, '$': 0.011, '€': 0.010, '₸': 4.9 }; 
+            const handleCurrencyChange = (newCurr) => {
+                if (newCurr === currency || debts.length === 0) { setCurrency(newCurr); return; }
+                setConfirmModal({
+                    title: lang === 'ru' ? 'Конвертация валюты' : 'Convert Currency',
+                    text: lang === 'ru' ? `Пересчитать все текущие долги и историю по курсу из ${currency} в ${newCurr}?` : `Recalculate all debts and history from ${currency} to ${newCurr}?`,
+                    onConfirm: () => {
+                        const rate = currencyRates[newCurr] / currencyRates[currency];
+                        const updatedDebts = debts.map(d => ({
+                            ...d, amount: Math.round(d.amount * rate),
+                            history: d.history.map(h => ({ ...h, amount: Math.round(h.amount * rate), balanceAfter: Math.round(h.balanceAfter * rate) }))
+                        }));
+                        setDebts(updatedDebts); setCurrency(newCurr); setConfirmModal(null);
+                    }
+                });
+            };
+
+            const handleSaveDebt = (e) => {
+                e.preventDefault();
+                if (!formData.name || (!formData.amount && !isEditing)) return;
+
+                // Проверка логики дат
+                if (formData.issueDate && formData.dueDate) {
+                    const issue = new Date(formData.issueDate);
+                    const due = new Date(formData.dueDate);
+                    if (due < issue) {
+                        showToast(t('errDateLogic'));
+                        return;
+                    }
+                }
+
+                if (isEditing) {
+                    const updated = {
+                        ...debts.find(d => d.id === editingId),
+                        name: formData.name, desc: formData.desc, folderId: formData.folderId, issueDate: formData.issueDate, dueDate: formData.dueDate
+                    };
+                    setDebts(debts.map(d => d.id === editingId ? updated : d));
+                    if (selectedDebt) setSelectedDebt(updated);
+                    showToast(t('toastUpdated'));
+                } else {
+                    const newDebt = {
+                        id: Date.now(), name: formData.name, amount: parseFloat(formData.amount), desc: formData.desc,
+                        type: debtType, folderId: formData.folderId, issueDate: formData.issueDate || new Date().toISOString().split('T')[0],
+                        dueDate: formData.dueDate, status: 'active',
+                        history: [{ id: Date.now(), type: 'init', amount: parseFloat(formData.amount), date: formData.issueDate || new Date().toISOString().split('T')[0], note: 'init_debt', balanceAfter: parseFloat(formData.amount) }]
+                    };
+                    setDebts([newDebt, ...debts]);
+                    showToast(t('toastCreated'));
+                }
+                setIsFormOpen(false);
+            };
+
+            const handleDeleteDebt = (id) => {
+                setDebts(debts.filter(d => d.id !== id));
+                handleCloseDetails();
+                showToast(t('toastDeleted'));
+            };
+
+            const handleRestoreDebt = (id) => setDebts(debts.map(d => d.id === id ? { ...d, status: 'active' } : d));
+
+            const handleTransaction = (e) => {
+                e.preventDefault();
+                const amt = parseFloat(transactionAmount);
+                if (!amt || amt <= 0) return;
+
+                const debt = debts.find(d => d.id === transactionForm.debtId);
+                let newAmount = debt.amount, hType = 'add';
+
+                if (transactionForm.type === 'sub') { newAmount = Math.max(0, debt.amount - amt); hType = 'sub'; } 
+                else { newAmount = debt.amount + amt; }
+
+                const transaction = {
+                    id: Date.now(), type: hType, amount: amt, date: new Date().toISOString().split('T')[0],
+                    note: transactionNote || (hType === 'add' ? (lang==='ru'?'Увеличение суммы':'Increased amount') : (lang==='ru'?'Уменьшение суммы':'Decreased amount')),
+                    balanceAfter: newAmount
+                };
+
+                const updatedDebt = { ...debt, amount: newAmount, status: newAmount === 0 ? 'archived' : debt.status, history: [transaction, ...debt.history] };
+                setDebts(debts.map(d => d.id === debt.id ? updatedDebt : d));
+                setTransactionForm(null); setTransactionAmount(''); setTransactionNote('');
+                
+                if (newAmount === 0) handleCloseDetails();
+                else setSelectedDebt(updatedDebt);
+                showToast(t('toastPaid'));
+            };
+
+            const handleInstantPayoff = (debtId) => {
+                const debt = debts.find(d => d.id === debtId);
+                if (!debt) return;
+                
+                const transaction = { id: Date.now(), type: 'sub', amount: debt.amount, date: new Date().toISOString().split('T')[0], note: lang === 'ru' ? 'Полное погашение' : 'Full payoff', balanceAfter: 0 };
+                const updatedDebt = { ...debt, amount: 0, status: 'archived', history: [transaction, ...debt.history] };
+
+                setDebts(debts.map(d => d.id === debtId ? updatedDebt : d));
+                handleCloseDetails();
+                showToast(t('toastPaid'));
+            };
+
+            const handleAddFolder = (e) => {
+                e.preventDefault();
+                if (!newFolderName.trim()) return;
+                const newFolder = { id: 'f_' + Date.now(), name: newFolderName.trim() };
+                setFolders([...folders, newFolder]);
+                setNewFolderName(''); setFolderPromptOpen(false); setActiveFolderId(newFolder.id);
+                showToast(t('toastFolderCreated'));
+            };
+
+            const handleDeleteFolder = (id, e) => {
+                e.stopPropagation();
+                setConfirmModal({
+                    title: lang === 'ru' ? 'Удалить папку?' : 'Delete folder?',
+                    text: lang === 'ru' ? 'Долги внутри папки не удалятся.' : 'Debts inside will not be deleted.',
+                    onConfirm: () => {
+                        setFolders(folders.filter(f => f.id !== id));
+                        setDebts(debts.map(d => d.folderId === id ? { ...d, folderId: '' } : d));
+                        if (activeFolderId === id) setActiveFolderId('all');
+                        setConfirmModal(null);
+                        showToast(t('toastFolderDeleted'));
+                    }
+                });
+            };
+
+            const getTransactionTitle = () => {
+                if (!transactionForm || !selectedDebt) return '';
+                if (transactionForm.type === 'add') return selectedDebt.type === 'owe_me' ? t('give') : t('borrowMore');
+                return selectedDebt.type === 'owe_me' ? t('receive') : t('repay');
+            };
+
+            const activeDebts = debts.filter(d => d.status === 'active');
+            const archivedDebts = debts.filter(d => d.status === 'archived');
+            
+            const totalIOwe = activeDebts.filter(d => d.type === 'i_owe').reduce((acc, curr) => acc + curr.amount, 0);
+            const totalOweMe = activeDebts.filter(d => d.type === 'owe_me').reduce((acc, curr) => acc + curr.amount, 0);
+            const netBalance = totalOweMe - totalIOwe;
+
+            const displayedDebts = useMemo(() => {
+                let result = [...activeDebts];
+                if (activeFolderId !== 'all') result = result.filter(d => (activeFolderId === 'none' ? !d.folderId : d.folderId === activeFolderId));
+                if (searchQuery.trim()) {
+                    const q = searchQuery.toLowerCase();
+                    result = result.filter(d => d.name.toLowerCase().includes(q) || (d.desc && d.desc.toLowerCase().includes(q)));
+                }
+                result.sort((a, b) => {
+                    switch (sortBy) {
+                        case 'name_asc': return a.name.localeCompare(b.name);
+                        case 'name_desc': return b.name.localeCompare(a.name);
+                        case 'amount_asc': return a.amount - b.amount;
+                        case 'amount_desc': return b.amount - a.amount;
+                        case 'date_old': return a.id - b.id;
+                        case 'due_date': 
+                            if (!a.dueDate) return 1; if (!b.dueDate) return -1;
+                            return new Date(a.dueDate) - new Date(b.dueDate);
+                        case 'date_new': case 'default': default: return b.id - a.id; 
+                    }
+                });
+                return result;
+            }, [activeDebts, activeFolderId, searchQuery, sortBy]);
+
+            if (!isLoaded) return null;
+
+            return (
+                <div className="h-[100dvh] w-full flex bg-canvas text-ink overflow-hidden">
+                    
+                    {toast && (
+                        <div className={`fixed top-6 left-1/2 -translate-x-1/2 z-[100] bg-ink text-paper px-5 py-3 rounded-badges shadow-subtle-2 flex items-center gap-3 pointer-events-none ${toast.closing ? 'toast-exit' : 'toast-enter'}`}>
+                            <CheckCircle2 size={18} />
+                            <span className="typo-body font-medium whitespace-nowrap">{toast.text}</span>
+                        </div>
+                    )}
+
+                    <div className="hidden md:flex w-72 bg-surface-alt border-r border-hairline flex-col justify-between shrink-0 p-6 z-40 relative">
+                        <div>
+                            <div className="flex items-center gap-3 mb-10 px-2">
+                                <div className="bg-ink text-paper p-2 rounded-xl"><Wallet size={20} /></div>
+                                <h1 className="typo-subheading font-bold text-ink tracking-tight">{t('appTitle')}</h1>
+                            </div>
+                            <nav className="flex flex-col gap-2">
+                                {[{id:'wallet', icon:Wallet, label: t('wallet')}, {id:'archive', icon:Archive, label: t('archive')}, {id:'analytics', icon:Activity, label: t('analytics')}, {id:'settings', icon:Settings, label: t('settings')}].map(tab => (
+                                    <button type="button" key={tab.id} onClick={() => setActiveTab(tab.id)} className={`no-press-scale flex items-center gap-3 px-4 py-3.5 rounded-buttons transition-all duration-200 ${activeTab === tab.id ? 'bg-paper text-ink border border-hairline shadow-sm' : 'text-mid-gray hover:bg-canvas/50 hover:text-ink border border-transparent'}`}>
+                                        <tab.icon size={20} strokeWidth={activeTab === tab.id ? 2.5 : 2} />
+                                        <span className="typo-body font-medium">{tab.label}</span>
+                                    </button>
+                                ))}
+                            </nav>
+                        </div>
+                        <button type="button" onClick={() => { setIsFormOpen(true); setIsEditing(false); setFormData({name:'', amount:'', desc:'', folderId: activeFolderId==='all'||activeFolderId==='none'?'':activeFolderId, issueDate:'', dueDate:''}); }} className="w-full bg-ink text-paper py-4 rounded-buttons typo-body-lg font-medium hover:bg-ink-soft transition-colors flex items-center justify-center gap-2 shadow-sm">
+                            <Plus size={20} /> {t('newDebt')}
+                        </button>
+                    </div>
+
+                    <div className="md:hidden fixed bottom-6 left-4 right-4 z-40 pointer-events-none">
+                        <div className="bg-paper/80 backdrop-blur-xl border border-hairline rounded-[36px] h-[72px] px-4 shadow-subtle-2 pointer-events-auto relative">
+                            <div className="grid grid-cols-5 h-full items-center">
+                                <button type="button" onClick={() => setActiveTab('wallet')} className={`no-press-scale flex justify-center items-center transition-all duration-200 ${activeTab === 'wallet' ? 'text-ink scale-110' : 'text-mid-gray hover:text-ink'}`}>
+                                    <Wallet size={24} strokeWidth={activeTab === 'wallet' ? 2.5 : 2} />
+                                </button>
+                                <button type="button" onClick={() => setActiveTab('archive')} className={`no-press-scale flex justify-center items-center transition-all duration-200 ${activeTab === 'archive' ? 'text-ink scale-110' : 'text-mid-gray hover:text-ink'}`}>
+                                    <Archive size={24} strokeWidth={activeTab === 'archive' ? 2.5 : 2} />
+                                </button>
+                                <div aria-hidden="true"></div>
+                                <button type="button" onClick={() => setActiveTab('analytics')} className={`no-press-scale flex justify-center items-center transition-all duration-200 ${activeTab === 'analytics' ? 'text-ink scale-110' : 'text-mid-gray hover:text-ink'}`}>
+                                    <Activity size={24} strokeWidth={activeTab === 'analytics' ? 2.5 : 2} />
+                                </button>
+                                <button type="button" onClick={() => setActiveTab('settings')} className={`no-press-scale flex justify-center items-center transition-all duration-200 ${activeTab === 'settings' ? 'text-ink scale-110' : 'text-mid-gray hover:text-ink'}`}>
+                                    <Settings size={24} strokeWidth={activeTab === 'settings' ? 2.5 : 2} />
+                                </button>
+                            </div>
+                            <div className="absolute left-1/2 -translate-x-1/2 -top-6">
+                                <button type="button" onClick={() => { setIsFormOpen(true); setIsEditing(false); setFormData({name:'', amount:'', desc:'', folderId: activeFolderId==='all'||activeFolderId==='none'?'':activeFolderId, issueDate:'', dueDate:''}); }} className="w-16 h-16 rounded-full bg-ink text-paper shadow-xl border-[6px] border-canvas flex items-center justify-center hover:scale-105 transition-transform active:scale-95">
+                                    <Plus size={32} />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex-1 h-full overflow-y-auto relative bg-canvas pb-[100px] md:pb-0 px-4 md:px-10">
+                        <div className="w-full max-w-5xl mx-auto pt-8 md:pt-12 flex flex-col min-h-full">
+                            
+                            {activeTab === 'wallet' && (
+                                <div key="wallet-tab" className="tab-content-fade contents">
+                                    <div className="flex items-center justify-between mb-8 shrink-0">
+                                        <div className="relative w-full max-w-md">
+                                            <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-mid-gray" />
+                                            <input type="text" placeholder={t('searchPlaceholder')} value={searchQuery} onChange={(e)=>setSearchQuery(e.target.value)} className="w-full bg-paper border border-hairline rounded-inputs py-3 pl-12 pr-4 typo-body text-ink outline-none focus:border-mid-gray transition-colors shadow-sm" />
+                                        </div>
+                                        <div className="flex gap-2 ml-4">
+                                            <button type="button" onClick={()=>setSortSheetOpen(true)} className="w-12 h-12 rounded-buttons bg-paper border border-hairline flex items-center justify-center text-mid-gray hover:text-ink transition-colors shadow-sm"><Filter size={18} /></button>
+                                            <button type="button" onClick={()=>setShowBalance(!showBalance)} className="flex w-12 h-12 rounded-buttons bg-paper border border-hairline items-center justify-center text-mid-gray hover:text-ink transition-colors shadow-sm">{showBalance ? <EyeOff size={18}/> : <Eye size={18}/>}</button>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-paper border border-hairline rounded-cards p-6 md:p-8 shadow-subtle relative overflow-hidden shrink-0 mb-6 w-full pop-in">
+                                        <p className="typo-caption text-mid-gray mb-2 uppercase tracking-wider">{t('totalBalance')}</p>
+                                        <h2 className="text-4xl md:text-5xl font-semibold tracking-tight text-ink mb-8 md:mb-10">
+                                            {showBalance ? `${netBalance > 0 ? '+' : ''}${formatMoney(netBalance)} ${currency}` : `*** ${currency}`}
+                                        </h2>
+                                        <div className="flex gap-10">
+                                            <div>
+                                                <p className="typo-caption text-mid-gray uppercase tracking-wider mb-1">{t('youAreOwed')}</p>
+                                                <p className="typo-subheading text-ink font-medium">{showBalance ? `${formatMoney(totalOweMe)} ${currency}` : `***`}</p>
+                                            </div>
+                                            <div>
+                                                <p className="typo-caption text-mid-gray uppercase tracking-wider mb-1">{t('youOwe')}</p>
+                                                <p className="typo-subheading text-ink font-medium">{showBalance ? `${formatMoney(totalIOwe)} ${currency}` : `***`}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide shrink-0 w-full">
+                                        <button type="button" onClick={()=>setActiveFolderId('all')} className={`px-5 py-2 rounded-badges typo-body font-medium whitespace-nowrap transition-colors ${activeFolderId === 'all' ? 'bg-ink text-paper' : 'bg-paper text-mid-gray border border-hairline hover:text-ink'}`}>{t('all')}</button>
+                                        {folders.map(f => (
+                                            <div key={f.id} className={`relative flex items-center px-1 rounded-badges transition-colors ${activeFolderId === f.id ? 'bg-ink' : 'bg-paper border border-hairline hover:border-mid-gray'}`}>
+                                                <button type="button" onClick={()=>setActiveFolderId(f.id)} className={`px-4 py-2 typo-body font-medium whitespace-nowrap transition-colors ${activeFolderId === f.id ? 'text-paper' : 'text-mid-gray hover:text-ink'}`}>
+                                                    {f.name}
+                                                </button>
+                                                {activeFolderId === f.id && (
+                                                    <button type="button" onClick={(e) => handleDeleteFolder(f.id, e)} className="mr-2 w-5 h-5 flex items-center justify-center bg-paper text-ink rounded-full border border-transparent z-10 transition-transform hover:scale-110"><X size={12} strokeWidth={3} /></button>
+                                                )}
+                                            </div>
+                                        ))}
+                                        <button type="button" onClick={()=>setFolderPromptOpen(true)} className="px-5 py-2 rounded-badges typo-body font-medium whitespace-nowrap bg-transparent text-mid-gray border border-hairline flex items-center gap-1.5 hover:text-ink hover:bg-paper transition-colors">
+                                            <Plus size={16} /> {t('addFolder')}
+                                        </button>
+                                    </div>
+
+                                    <div className="flex-1 w-full pb-mobile-nav md:pb-0">
+                                        {displayedDebts.length === 0 ? (
+                                            <div className="h-full min-h-[200px] flex flex-col items-center justify-center text-center pb-10 pop-in">
+                                                <div className="w-16 h-16 bg-paper border border-hairline rounded-full flex items-center justify-center mb-4 text-mid-gray"><CheckCircle2 size={32} /></div>
+                                                <h3 className="typo-subheading text-ink mb-1">{t('emptyWalletTitle')}</h3>
+                                                <p className="typo-body text-mid-gray">{t('emptyWalletDesc')}</p>
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-3">
+                                                {displayedDebts.map((debt, idx) => (
+                                                    <div key={debt.id} onClick={() => setSelectedDebt(debt)} className="list-item-enter cursor-pointer group bg-paper border border-hairline p-4 md:p-5 rounded-inputs flex items-center justify-between transition-colors hover:shadow-subtle" style={{ animationDelay: `${idx * 0.05}s` }}>
+                                                        <div className="flex items-center gap-4 overflow-hidden pr-4">
+                                                            <div className="w-12 h-12 shrink-0 rounded-full bg-canvas border border-hairline flex items-center justify-center typo-subheading text-ink font-medium">
+                                                                {debt.name.charAt(0).toUpperCase()}
+                                                            </div>
+                                                            <div className="truncate">
+                                                                <span className="typo-body-lg text-ink font-medium block truncate">{debt.name}</span>
+                                                                <div className="flex items-center gap-2 mt-1">
+                                                                    <span className="typo-caption text-mid-gray truncate uppercase tracking-wider">{debt.folderId ? (folders.find(f=>f.id===debt.folderId)?.name || t('noFolder')) : t('noFolder')}</span>
+                                                                    {isOverdue(debt.dueDate, debt.status) && <span className="text-[9px] leading-none text-ember flex items-center gap-0.5 font-semibold uppercase tracking-wide shrink-0"><AlertCircle size={10} /> {t('overdue')}</span>}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div className="text-right shrink-0">
+                                                            <p className={`typo-heading-sm font-semibold ${debt.type === 'i_owe' ? 'text-ember' : 'text-ink'}`}>
+                                                                {showBalance ? `${debt.type === 'i_owe' ? '-' : '+'}${formatMoney(debt.amount)} ${currency}` : `*** ${currency}`}
+                                                            </p>
+                                                            {debt.dueDate && <p className="typo-caption text-mid-gray mt-1">{t('duePrefix')} {formatDate(debt.dueDate)}</p>}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {activeTab === 'archive' && (
+                                <div key="archive-tab" className="tab-content-fade contents">
+                                    <h1 className="text-3xl font-semibold tracking-tight text-ink mb-2">{t('archive')}</h1>
+                                    <p className="typo-body text-mid-gray mb-8 shrink-0">{t('closedDebts')}</p>
+                                    <div className="flex-1 space-y-3 w-full pb-mobile-nav md:pb-0">
+                                        {archivedDebts.length === 0 ? (
+                                            <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center pb-20 pop-in">
+                                                <Archive size={48} className="text-hairline mb-4" />
+                                                <h3 className="typo-subheading text-ink">{t('emptyArchiveTitle')}</h3>
+                                            </div>
+                                        ) : (
+                                            archivedDebts.map((debt, idx) => (
+                                                <div key={debt.id} className="list-item-enter p-4 rounded-inputs flex items-center justify-between bg-paper border border-hairline" style={{ animationDelay: `${idx * 0.05}s` }}>
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="w-10 h-10 shrink-0 rounded-full bg-canvas border border-hairline flex items-center justify-center typo-subheading text-mid-gray font-medium">{debt.name.charAt(0).toUpperCase()}</div>
+                                                        <div>
+                                                            <p className="typo-body-lg text-mid-gray font-medium line-through decoration-hairline">{debt.name}</p>
+                                                            <p className="typo-caption text-mid-gray mt-1 uppercase tracking-wider">{t('repaid')} • {formatMoney(debt.amount)} {currency}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex gap-2">
+                                                        <button type="button" onClick={() => handleRestoreDebt(debt.id)} className="w-10 h-10 bg-canvas rounded-full flex items-center justify-center text-mid-gray hover:text-ink border border-transparent hover:border-hairline transition-colors" title={lang==='ru'?'Вернуть в активные':'Restore'}><ArrowUpRight size={18} /></button>
+                                                        <button type="button" onClick={() => handleDeleteDebt(debt.id)} className="w-10 h-10 bg-canvas rounded-full flex items-center justify-center text-ember hover:bg-ember/10 transition-colors" title={lang==='ru'?'Удалить навсегда':'Delete forever'}><Trash2 size={18} /></button>
+                                                    </div>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {activeTab === 'analytics' && (
+                                <div key="analytics-tab" className="tab-content-fade contents">
+                                    <h1 className="text-3xl font-semibold tracking-tight text-ink mb-8 slide-up">{t('analytics')}</h1>
+                                    <div className="flex-1 w-full pb-mobile-nav md:pb-0">
+                                        <div className="bg-paper border border-hairline rounded-cards p-6 md:p-8 mb-6 shadow-subtle list-item-enter" style={{ animationDelay: '0.05s', animationFillMode: 'forwards' }}>
+                                            <h2 className="typo-caption text-mid-gray mb-6 uppercase tracking-wider font-medium">{t('balanceOfPower')}</h2>
+                                            <div className="h-4 w-full bg-canvas rounded-full flex overflow-hidden mb-8 border border-hairline">
+                                                {(totalOweMe === 0 && totalIOwe === 0) ? <div className="w-full bg-hairline"></div> : (
+                                                    <>
+                                                        <div style={{ width: `${(totalOweMe / (totalOweMe + totalIOwe)) * 100}%`, transition: 'width 0.6s cubic-bezier(0.16, 1, 0.3, 1)' }} className="bg-ink"></div>
+                                                        <div style={{ width: `${(totalIOwe / (totalOweMe + totalIOwe)) * 100}%`, transition: 'width 0.6s cubic-bezier(0.16, 1, 0.3, 1)' }} className="bg-ember"></div>
+                                                    </>
+                                                )}
+                                            </div>
+                                            <div className="flex justify-between items-end">
+                                                <div>
+                                                    <p className="typo-body text-mid-gray mb-1">{t('youAreOwed')}</p>
+                                                    <p className="typo-heading-sm text-ink">{formatMoney(totalOweMe)} {currency}</p>
+                                                </div>
+                                                <div className="text-right">
+                                                    <p className="typo-body text-mid-gray mb-1">{t('youOwe')}</p>
+                                                    <p className="typo-heading-sm text-ember">{formatMoney(totalIOwe)} {currency}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="bg-paper border border-hairline p-6 md:p-8 rounded-cards text-center shadow-subtle list-item-enter" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>
+                                                <p className="text-4xl md:text-5xl font-semibold text-ink mb-2">{activeDebts.length}</p>
+                                                <p className="typo-caption text-mid-gray uppercase tracking-wider font-medium">{t('activeDebts')}</p>
+                                            </div>
+                                            <div className="bg-paper border border-hairline p-6 md:p-8 rounded-cards text-center shadow-subtle list-item-enter" style={{ animationDelay: '0.15s', animationFillMode: 'forwards' }}>
+                                                <p className="text-4xl md:text-5xl font-semibold text-ink mb-2">{archivedDebts.length}</p>
+                                                <p className="typo-caption text-mid-gray uppercase tracking-wider font-medium">{t('archivedDebts')}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {activeTab === 'settings' && (
+                                <div key="settings-tab" className="tab-content-fade contents">
+                                    <h1 className="text-3xl font-semibold tracking-tight text-ink mb-8 slide-up">{t('settings')}</h1>
+                                    <div className="flex-1 space-y-8 w-full pb-mobile-nav md:pb-0">
+                                        <div className="list-item-enter" style={{ animationDelay: '0.05s', animationFillMode: 'forwards' }}>
+                                            <h3 className="typo-caption text-mid-gray uppercase tracking-wider mb-4 ml-2 font-medium">{t('account')}</h3>
+                                            <div className="bg-paper border border-hairline rounded-cards overflow-hidden divide-y divide-hairline shadow-subtle">
+                                                <div className="flex items-center gap-4 p-5">
+                                                    <div className="w-10 h-10 shrink-0 rounded-full bg-canvas border border-hairline flex items-center justify-center typo-subheading text-ink font-medium">
+                                                        {currentUser.charAt(0).toUpperCase()}
+                                                    </div>
+                                                    <div className="truncate">
+                                                        <span className="typo-caption text-mid-gray uppercase tracking-wider block">{t('loggedInAs')}</span>
+                                                        <span className="typo-body text-ink font-medium block truncate">{currentUser}</span>
+                                                    </div>
+                                                </div>
+                                                <button type="button" onClick={() => setConfirmModal({ title: t('logoutConfirmTitle'), text: t('logoutConfirmText'), onConfirm: () => { setConfirmModal(null); onLogout(); } })} className="w-full flex items-center gap-4 p-5 hover:bg-canvas transition-colors text-left group">
+                                                    <div className="w-10 h-10 rounded-full bg-canvas border border-hairline flex items-center justify-center text-mid-gray group-hover:text-ink transition-colors"><X size={18} /></div>
+                                                    <div>
+                                                        <span className="typo-body text-ink font-medium block">{t('logout')}</span>
+                                                        <span className="typo-caption text-mid-gray mt-0.5 block">{t('logoutDesc')}</span>
+                                                    </div>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="list-item-enter" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>
+                                            <h3 className="typo-caption text-mid-gray uppercase tracking-wider mb-4 ml-2 font-medium">{t('options')}</h3>
+                                            <div className="bg-paper border border-hairline rounded-cards overflow-hidden divide-y divide-hairline shadow-subtle">
+                                                <div className="flex justify-between items-center p-5">
+                                                    <span className="typo-body text-ink font-medium">{t('currency')}</span>
+                                                    <div className="relative">
+                                                        <select value={currency} onChange={(e) => handleCurrencyChange(e.target.value)} className="bg-canvas text-ink border border-hairline py-2 pl-4 pr-9 rounded-buttons typo-body font-medium outline-none appearance-none cursor-pointer">
+                                                            <option value="₽">RUB (₽)</option>
+                                                            <option value="$">USD ($)</option>
+                                                            <option value="€">EUR (€)</option>
+                                                            <option value="₸">KZT (₸)</option>
+                                                        </select>
+                                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-mid-gray pointer-events-none" />
+                                                    </div>
+                                                </div>
+                                                <div className="flex justify-between items-center p-5">
+                                                    <span className="typo-body text-ink font-medium">{t('theme')}</span>
+                                                    <div className="relative">
+                                                        <select value={theme} onChange={(e) => setTheme(e.target.value)} className="bg-canvas text-ink border border-hairline py-2 pl-4 pr-9 rounded-buttons typo-body font-medium outline-none appearance-none cursor-pointer">
+                                                            <option value="light">{lang === 'ru' ? 'Светлая' : 'Light'}</option>
+                                                            <option value="dark">{lang === 'ru' ? 'Темная' : 'Dark'}</option>
+                                                        </select>
+                                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-mid-gray pointer-events-none" />
+                                                    </div>
+                                                </div>
+                                                <div className="flex justify-between items-center p-5">
+                                                    <span className="typo-body text-ink font-medium">{t('language')}</span>
+                                                    <div className="relative">
+                                                        <select value={lang} onChange={(e) => setLang(e.target.value)} className="bg-canvas text-ink border border-hairline py-2 pl-4 pr-9 rounded-buttons typo-body font-medium outline-none appearance-none cursor-pointer">
+                                                            <option value="ru">Русский</option>
+                                                            <option value="en">English</option>
+                                                        </select>
+                                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-mid-gray pointer-events-none" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="list-item-enter" style={{ animationDelay: '0.15s', animationFillMode: 'forwards' }}>
+                                            <h3 className="typo-caption text-mid-gray uppercase tracking-wider mb-4 ml-2 font-medium">{t('data')}</h3>
+                                            <div className="bg-paper border border-hairline rounded-cards overflow-hidden divide-y divide-hairline shadow-subtle">
+                                                <button type="button" onClick={() => {
+                                                    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ debts, folders }));
+                                                    const node = document.createElement('a');
+                                                    node.setAttribute("href", dataStr);
+                                                    node.setAttribute("download", "debt_tracker_backup.json");
+                                                    document.body.appendChild(node);
+                                                    node.click();
+                                                    node.remove();
+                                                }} className="w-full flex items-center gap-4 p-5 hover:bg-canvas transition-colors text-left group">
+                                                    <div className="w-10 h-10 rounded-full bg-canvas border border-hairline flex items-center justify-center text-mid-gray group-hover:text-ink transition-colors"><Download size={18} /></div>
+                                                    <div>
+                                                        <span className="typo-body text-ink font-medium block">{t('export')}</span>
+                                                        <span className="typo-caption text-mid-gray mt-0.5 block">{t('exportDesc')}</span>
+                                                    </div>
+                                                </button>
+                                                <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full flex items-center gap-4 p-5 hover:bg-canvas transition-colors text-left group">
+                                                    <div className="w-10 h-10 rounded-full bg-canvas border border-hairline flex items-center justify-center text-mid-gray group-hover:text-ink transition-colors"><Upload size={18} /></div>
+                                                    <div>
+                                                        <span className="typo-body text-ink font-medium block">{t('import')}</span>
+                                                        <span className="typo-caption text-mid-gray mt-0.5 block">{t('importDesc')}</span>
+                                                    </div>
+                                                    <input type="file" ref={fileInputRef} className="hidden" accept=".json" onChange={(e) => {
+                                                        const file = e.target.files[0];
+                                                        if (file) {
+                                                            const reader = new FileReader();
+                                                            reader.onload = (evt) => {
+                                                                try {
+                                                                    const d = JSON.parse(evt.target.result);
+                                                                    if (d.debts) setDebts(d.debts);
+                                                                    if (d.folders) setFolders(d.folders);
+                                                                } catch (err) {}
+                                                            };
+                                                            reader.readAsText(file);
+                                                        }
+                                                    }} />
+                                                </button>
+                                                <button type="button" onClick={() => setConfirmModal({ title: t('clearData'), text: t('clearDataDesc'), onConfirm: () => { setDebts([]); setFolders([]); setConfirmModal(null); } })} className="w-full flex items-center gap-4 p-5 hover:bg-ember/5 transition-colors text-left group">
+                                                    <div className="w-10 h-10 rounded-full bg-canvas border border-hairline flex items-center justify-center text-ember"><Trash2 size={18} /></div>
+                                                    <span className="typo-body text-ember font-medium">{t('clearData')}</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {selectedDebt && (
+                            <div className="fixed inset-0 z-[50] flex items-center justify-center p-4 md:p-8">
+                                <div className={`absolute inset-0 bg-black/40 backdrop-blur-sm ${isClosingDetails ? 'fade-out' : 'fade-in'}`} onClick={handleCloseDetails} />
+                                <div className={`bg-paper border border-hairline rounded-[32px] w-full max-w-xl h-auto max-h-[90vh] relative z-10 flex flex-col shadow-subtle pb-safe overflow-hidden ${isClosingDetails ? 'scale-out' : 'scale-in'}`}>
+                                    <div className="p-6 md:p-8 pb-0 shrink-0">
+                                        <div className="flex justify-between items-start mb-6">
+                                            <button type="button" onClick={handleCloseDetails} className="p-2.5 bg-canvas rounded-full text-mid-gray hover:text-ink transition-colors border border-hairline flex items-center justify-center"><X size={20} /></button>
+                                            <div className="flex gap-2">
+                                                <button type="button" onClick={() => {
+                                                    setIsEditing(true); setEditingId(selectedDebt.id); setDebtType(selectedDebt.type);
+                                                    setFormData({ name: selectedDebt.name, amount: selectedDebt.amount, desc: selectedDebt.desc, folderId: selectedDebt.folderId || '', issueDate: selectedDebt.issueDate || '', dueDate: selectedDebt.dueDate || '' });
+                                                    setIsFormOpen(true);
+                                                }} className="p-2.5 bg-canvas rounded-full text-mid-gray hover:text-ink transition-colors border border-transparent hover:border-hairline flex items-center justify-center"><Edit2 size={18} /></button>
+                                                <button type="button" onClick={() => setConfirmModal({ title: lang==='ru'?'Удалить долг?':'Delete debt?', text: lang==='ru'?'История операций будет стерта.':'Transaction history will be lost.', onConfirm: () => { handleDeleteDebt(selectedDebt.id); setConfirmModal(null); } })} className="p-2.5 bg-canvas rounded-full text-ember hover:bg-ember/10 transition-colors border border-transparent flex items-center justify-center"><Trash2 size={18} /></button>
+                                            </div>
+                                        </div>
+                                        <h2 className="text-3xl font-semibold tracking-tight text-ink mb-3">{selectedDebt.name}</h2>
+                                        {selectedDebt.desc && <p className="typo-body text-mid-gray mb-5 bg-canvas p-4 rounded-inputs border border-hairline">{selectedDebt.desc}</p>}
+                                        
+                                        <div className="flex flex-wrap items-center gap-2 mb-8">
+                                            <span className={`px-3 py-1.5 rounded-badges typo-caption uppercase tracking-wider font-medium ${selectedDebt.type === 'owe_me' ? 'bg-canvas text-ink border border-hairline' : 'bg-surface-alt text-mid-gray border border-hairline'}`}>
+                                                {selectedDebt.type === 'owe_me' ? t('oweMeLabel') : t('iOweLabel')}
+                                            </span>
+                                            {isOverdue(selectedDebt.dueDate, selectedDebt.status) && (
+                                                <span className="px-3 py-1.5 rounded-badges typo-caption uppercase tracking-wider bg-surface-alt text-ember border border-hairline flex items-center gap-1.5 font-medium"><AlertCircle size={12} /> {t('overdue')}</span>
+                                            )}
+                                            <div className="relative group flex items-center">
+                                                <select value={selectedDebt.folderId || ''} onChange={(e) => {
+                                                    const updated = { ...selectedDebt, folderId: e.target.value };
+                                                    setDebts(debts.map(d => d.id === selectedDebt.id ? updated : d));
+                                                    setSelectedDebt(updated);
+                                                }} className="appearance-none px-3 py-1.5 pr-8 rounded-badges typo-caption uppercase tracking-wider bg-canvas text-mid-gray border border-hairline outline-none cursor-pointer hover:text-ink hover:bg-paper transition-colors font-medium">
+                                                    <option value="">{t('noFolder')}</option>
+                                                    {folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                                                </select>
+                                                <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-mid-gray pointer-events-none" />
+                                            </div>
+                                        </div>
+                                        <p className="text-5xl font-semibold tracking-tight text-ink mb-8">{formatMoney(selectedDebt.amount)} {currency}</p>
+                                        
+                                        {selectedDebt.status === 'active' && (
+                                            <div className="grid grid-cols-3 gap-2 bg-canvas p-2.5 rounded-cards border border-hairline mb-8">
+                                                <button type="button" onClick={() => setTransactionForm({ type: 'add', debtId: selectedDebt.id })} className="flex flex-col items-center justify-center p-3 hover:bg-paper rounded-buttons transition-colors group">
+                                                    <div className="w-12 h-12 rounded-full bg-paper border border-hairline flex items-center justify-center text-ink mb-2 shadow-sm group-hover:scale-105 transition-transform"><ArrowUp size={20} /></div>
+                                                    <span className="text-[10px] uppercase tracking-wider font-semibold text-mid-gray group-hover:text-ink text-center">{selectedDebt.type === 'owe_me' ? t('give') : t('borrowMore')}</span>
+                                                </button>
+                                                <button type="button" onClick={() => setTransactionForm({ type: 'sub', debtId: selectedDebt.id })} className="flex flex-col items-center justify-center p-3 hover:bg-paper rounded-buttons transition-colors group">
+                                                    <div className="w-12 h-12 rounded-full bg-paper border border-hairline flex items-center justify-center text-ink mb-2 shadow-sm group-hover:scale-105 transition-transform"><ArrowDown size={20} /></div>
+                                                    <span className="text-[10px] uppercase tracking-wider font-semibold text-mid-gray group-hover:text-ink text-center">{selectedDebt.type === 'owe_me' ? t('receive') : t('repay')}</span>
+                                                </button>
+                                                <button type="button" onClick={() => handleInstantPayoff(selectedDebt.id)} className="flex flex-col items-center justify-center p-3 hover:bg-paper rounded-buttons transition-colors group">
+                                                    <div className="w-12 h-12 rounded-full bg-ink border border-ink flex items-center justify-center text-paper mb-2 shadow-sm group-hover:scale-105 transition-transform"><CheckCircle2 size={20} /></div>
+                                                    <span className="text-[10px] uppercase tracking-wider font-semibold text-mid-gray group-hover:text-ink text-center">{t('payOff')}</span>
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="flex-1 overflow-y-auto px-6 md:px-8 pb-8">
+                                        <div className="space-y-5">
+                                            {selectedDebt.history.map((h, i) => (
+                                                <div key={h.id} className="flex gap-5">
+                                                    <div className="flex flex-col items-center mt-0.5">
+                                                        <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-canvas text-ink border border-hairline shadow-sm">
+                                                            {h.balanceAfter === 0 ? <CheckCircle2 size={14} /> : (h.type === 'add' ? <ArrowUp size={14} /> : <ArrowDown size={14} />)}
+                                                        </div>
+                                                        {i !== selectedDebt.history.length - 1 && <div className="w-px h-full bg-hairline my-2" />}
+                                                    </div>
+                                                    <div className={`flex-1 pb-5 ${i !== selectedDebt.history.length - 1 ? 'border-b border-hairline' : ''}`}>
+                                                        <div className="flex justify-between items-start mb-1.5">
+                                                            <span className="typo-body font-medium text-ink">{getTranslation(h.note)}</span>
+                                                            <span className="typo-body font-bold text-ink">{h.type === 'add' ? '+' : '-'}{formatMoney(h.amount)} {currency}</span>
+                                                        </div>
+                                                        <div className="flex justify-between items-center typo-caption text-mid-gray uppercase tracking-wider">
+                                                            <span>{formatDate(h.date)}</span>
+                                                            <span>{t('balanceLabel')} {formatMoney(h.balanceAfter)} {currency}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        <BottomSheet isOpen={isFormOpen} onClose={() => setIsFormOpen(false)} title={isEditing ? t('edit') : t('newDebt')}>
+                            {!isEditing && (
+                                <div className="flex gap-2 mb-6 p-1 bg-canvas rounded-buttons border border-hairline">
+                                    <button type="button" onClick={()=>setDebtType('owe_me')} className={`flex-1 py-2.5 rounded-[14px] typo-body font-medium transition-all duration-200 border ${debtType==='owe_me' ? 'bg-paper shadow-sm text-ink border-transparent' : 'text-mid-gray hover:text-ink border-transparent'}`}>{t('oweMeLabel')}</button>
+                                    <button type="button" onClick={()=>setDebtType('i_owe')} className={`flex-1 py-2.5 rounded-[14px] typo-body font-medium transition-all duration-200 border ${debtType==='i_owe' ? 'bg-paper shadow-sm text-ember border-ember/40' : 'text-mid-gray hover:text-ink border-transparent'}`}>{t('iOweLabel')}</button>
+                                </div>
+                            )}
+                            <form onSubmit={handleSaveDebt} className="space-y-4 pb-safe">
+                                {!isEditing && (
+                                    <div>
+                                        <input
+                                            ref={amountInputRef}
+                                            type="text"
+                                            inputMode="decimal"
+                                            autoComplete="off"
+                                            value={formData.amount}
+                                            onChange={(e) => handleAmountInput(e.target.value, (val) => setFormData({...formData, amount: val}))}
+                                            placeholder={t('amount')}
+                                            className="w-full bg-paper border border-hairline p-4 rounded-inputs outline-none focus:border-mid-gray transition-colors text-3xl font-bold text-ink"
+                                            required
+                                        />
+                                    </div>
+                                )}
+                                <div>
+                                    <input
+                                        type="text"
+                                        value={formData.name}
+                                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                        placeholder={t('name')}
+                                        className="w-full bg-paper border border-hairline p-4 rounded-inputs outline-none focus:border-mid-gray transition-colors typo-body text-ink font-medium"
+                                        required
+                                    />
+                                </div>
+                                
+                                <div className="grid grid-cols-2 gap-3 w-full">
+                                    <div className="min-w-0 relative">
+                                        <label className="typo-caption text-mid-gray ml-1 mb-1.5 block font-medium truncate">{t('dateIssue')}</label>
+                                        <div className="relative flex items-center">
+                                            {!formData.issueDate && (
+                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-mid-gray pointer-events-none z-10 typo-body truncate">
+                                                    {lang === 'ru' ? 'дд.мм.гггг' : 'dd.mm.yyyy'}
+                                                </span>
+                                            )}
+                                            <input 
+                                                type="date" 
+                                                value={formData.issueDate} 
+                                                onChange={(e)=>setFormData({...formData, issueDate: e.target.value})} 
+                                                className={`w-full min-w-0 bg-paper border border-hairline py-4 pl-3 pr-10 rounded-inputs outline-none focus:border-mid-gray transition-colors typo-body appearance-none relative z-0 ${!formData.issueDate ? 'text-transparent' : 'text-ink'}`} 
+                                            />
+                                            {formData.issueDate && (
+                                                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setFormData({...formData, issueDate: ''}); }} className="absolute right-2 top-1/2 -translate-y-1/2 z-20 p-1.5 bg-canvas rounded-full text-mid-gray hover:text-ink transition-colors flex items-center justify-center">
+                                                    <X size={14} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="min-w-0 relative">
+                                        <label className="typo-caption text-mid-gray ml-1 mb-1.5 block font-medium truncate">{t('dateDue')}</label>
+                                        <div className="relative flex items-center">
+                                            {!formData.dueDate && (
+                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-mid-gray pointer-events-none z-10 typo-body truncate">
+                                                    {lang === 'ru' ? 'дд.мм.гггг' : 'dd.mm.yyyy'}
+                                                </span>
+                                            )}
+                                            <input 
+                                                type="date" 
+                                                value={formData.dueDate} 
+                                                onChange={(e)=>setFormData({...formData, dueDate: e.target.value})} 
+                                                className={`w-full min-w-0 bg-paper border border-hairline py-4 pl-3 pr-10 rounded-inputs outline-none focus:border-mid-gray transition-colors typo-body appearance-none relative z-0 ${!formData.dueDate ? 'text-transparent' : 'text-ink'}`} 
+                                            />
+                                            {formData.dueDate && (
+                                                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setFormData({...formData, dueDate: ''}); }} className="absolute right-2 top-1/2 -translate-y-1/2 z-20 p-1.5 bg-canvas rounded-full text-mid-gray hover:text-ink transition-colors flex items-center justify-center">
+                                                    <X size={14} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="relative">
+                                    <select value={formData.folderId} onChange={(e)=>setFormData({...formData, folderId: e.target.value})} className="w-full bg-paper border border-hairline p-4 pr-10 rounded-inputs outline-none focus:border-mid-gray transition-colors typo-body text-ink appearance-none cursor-pointer">
+                                        <option value="">{t('folderOptional')}</option>
+                                        {folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                                    </select>
+                                    <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-mid-gray pointer-events-none" />
+                                </div>
+                                <div>
+                                    <textarea rows="2" value={formData.desc} onChange={(e)=>setFormData({...formData, desc: e.target.value})} placeholder={t('descOptional')} className="w-full bg-paper border border-hairline p-4 rounded-inputs outline-none focus:border-mid-gray transition-colors typo-body text-ink resize-none" />
+                                </div>
+                                <button type="submit" className="w-full bg-ink text-paper py-4 rounded-buttons typo-body-lg font-medium hover:bg-ink-soft transition-colors mt-2 shadow-sm">{t('save')}</button>
+                            </form>
+                        </BottomSheet>
+
+                        <BottomSheet isOpen={folderPromptOpen} onClose={() => setFolderPromptOpen(false)} title={t('addFolder')}>
+                            <form onSubmit={handleAddFolder} className="space-y-4 pb-safe">
+                                <input type="text" value={newFolderName} onChange={(e)=>setNewFolderName(e.target.value)} placeholder="..." className="w-full bg-paper border border-hairline p-4 rounded-inputs outline-none focus:border-mid-gray transition-colors typo-body text-ink" autoFocus required />
+                                <button type="submit" className="w-full bg-ink text-paper py-4 rounded-buttons typo-body-lg font-medium hover:bg-ink-soft transition-colors shadow-sm">{t('save')}</button>
+                            </form>
+                        </BottomSheet>
+
+                        <BottomSheet isOpen={sortSheetOpen} onClose={() => setSortSheetOpen(false)} title={t('sortBy')}>
+                            <div className="space-y-2 pb-safe">
+                                {[{ id: 'default', label: t('sortDefault') }, { id: 'name_asc', label: t('sortNameAsc') }, { id: 'name_desc', label: t('sortNameDesc') }, { id: 'amount_asc', label: t('sortAmountAsc') }, { id: 'amount_desc', label: t('sortAmountDesc') }, { id: 'date_new', label: t('sortDateNew') }, { id: 'date_old', label: t('sortDateOld') }, { id: 'due_date', label: t('sortDue') }].map(s => (
+                                    <button type="button" key={s.id} onClick={()=>{setSortBy(s.id); setSortSheetOpen(false);}} className={`w-full flex items-center justify-between p-4 rounded-inputs transition-colors typo-body ${sortBy===s.id ? 'bg-canvas text-ink font-medium border border-hairline' : 'text-mid-gray hover:bg-canvas border border-transparent'}`}>
+                                        {s.label}
+                                        {sortBy === s.id && <CheckCircle2 size={18} className="text-ink" />}
+                                    </button>
+                                ))}
+                            </div>
+                        </BottomSheet>
+
+                        <BottomSheet isOpen={!!transactionForm} onClose={() => setTransactionForm(null)} title={getTransactionTitle()}>
+                            <form onSubmit={handleTransaction} className="space-y-4 pb-safe">
+                                <div>
+                                    <input
+                                        type="text"
+                                        inputMode="decimal"
+                                        autoComplete="off"
+                                        value={transactionAmount}
+                                        onChange={(e) => handleAmountInput(e.target.value, setTransactionAmount)}
+                                        placeholder={t('amount')}
+                                        className="w-full bg-paper border border-hairline p-4 rounded-inputs outline-none focus:border-mid-gray transition-colors text-3xl font-bold text-ink"
+                                        autoFocus
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <input type="text" value={transactionNote} onChange={(e)=>setTransactionNote(e.target.value)} placeholder={t('addNote')} className="w-full bg-paper border border-hairline p-4 rounded-inputs outline-none focus:border-mid-gray transition-colors typo-body text-ink font-medium" />
+                                </div>
+                                <button type="submit" className="w-full bg-ink text-paper py-4 rounded-buttons typo-body-lg font-medium hover:bg-ink-soft transition-colors mt-2 shadow-sm">{t('confirm')}</button>
+                            </form>
+                        </BottomSheet>
+
+                        <ModalConfirm confirmModal={confirmModal} setConfirmModal={setConfirmModal} t={t} />
+                    </div>
+                </div>
+            );
+        }
+
+        function Root() {
+            const [authChecked, setAuthChecked] = useState(false);
+            const [currentUser, setCurrentUser] = useState(null);
+            const [lang, setLang] = useState('ru');
+
+            useEffect(() => {
+                const session = getSession();
+                if (session) {
+                    const users = getUsers();
+                    if (users[session]) setCurrentUser(session);
+                    else setSession(null);
+                }
+                try {
+                    const settingsRaw = session ? localStorage.getItem(userSettingsKey(session)) : null;
+                    if (settingsRaw) {
+                        const parsed = JSON.parse(settingsRaw);
+                        if (parsed.lang) setLang(parsed.lang);
+                    } else if (navigator.language && navigator.language.startsWith('en')) {
+                        setLang('en');
+                    }
+                } catch (e) { }
+                setAuthChecked(true);
+            }, []);
+
+            const handleLogout = () => { setSession(null); setCurrentUser(null); };
+
+            if (!authChecked) return null;
+            if (!currentUser) return <AuthScreen onAuthenticated={(uname) => setCurrentUser(uname)} lang={lang} setLang={setLang} />;
+
+            return <App key={currentUser} currentUser={currentUser} onLogout={handleLogout} />;
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<Root />);
+    </script>
+</body>
+</html>
